@@ -32,7 +32,7 @@ class MainActivity : Activity() {
     private val panel = Color.parseColor("#1A0505")
     private val red = Color.parseColor("#FF1E3C")
     private val blue = Color.parseColor("#1EA0FF")
-    private val text = Color.parseColor("#E8E8E8")
+    private val fg = Color.parseColor("#E8E8E8")
 
     private lateinit var ble: BleLabManager
     private lateinit var statusView: TextView
@@ -100,7 +100,7 @@ class MainActivity : Activity() {
 
         consent = CheckBox(this).apply {
             text = "I own these devices or have explicit permission to test them"
-            setTextColor(text); textSize = 13f
+            setTextColor(fg); textSize = 13f
             buttonTintList = android.content.res.ColorStateList.valueOf(red)
         }
         root.addView(consent)
@@ -213,7 +213,7 @@ class MainActivity : Activity() {
         deviceList.removeAllViews()
         seenDevices.forEach { (addr, label) ->
             deviceList.addView(TextView(this).apply {
-                text = "◉ $label"; setTextColor(text); typeface = Typeface.MONOSPACE; textSize = 12f
+                text = "◉ $label"; setTextColor(fg); typeface = Typeface.MONOSPACE; textSize = 12f
                 setPadding(0, dp(6), 0, dp(6))
                 setOnClickListener { inspect(addr) }
             })
