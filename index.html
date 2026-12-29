@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TEO HACKS STUDIOS — Bluetooth LE Lab</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">TH</div>
+        <div>
+          <h1>TEO HACKS STUDIOS</h1>
+          <p>BLUETOOTH LE LAB // DEFENSIVE AUDIT &amp; TELEMETRY</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="bleCapPill" class="status-pill warn">
+          <span class="status-dot"></span>
+          <span id="bleCapText">Checking BLE API…</span>
+        </span>
+        <span id="simStatePill" class="status-pill" style="display:none;border-color:#ff1e3c;color:#ff5b70;">
+          <span class="status-dot"></span>
+          <span>SIMULATION ACTIVE (NO RF)</span>
+        </span>
+        <button id="emergencyStopBtn" class="btn-stop" type="button">
+          ■ EMERGENCY STOP
+        </button>
+      </div>
+    </header>
+
+    <!-- Authorization / Consent Control -->
+    <section class="consent-bar" aria-label="Authorization controls">
+      <label class="consent-toggle">
+        <input type="checkbox" id="authCheckbox" />
+        <span>I confirm I own or have explicit permission to test the target BLE device(s).</span>
+      </label>
+      <span class="panel-sub" id="platformInfo">Platform: detecting…</span>
+    </section>
+
+    <!-- Module Tabs -->
+    <nav class="nav-tabs" aria-label="Lab modules">
+      <button class="tab-btn active" data-tab="scanner">01 BLE Scanner</button>
+      <button class="tab-btn" data-tab="advertiser">02 Advertisement Lab</button>
+      <button class="tab-btn" data-tab="inspector">03 Device Inspector</button>
+      <button class="tab-btn" data-tab="security">04 Security Test</button>
+      <button class="tab-btn" data-tab="simulation">05 Simulation Mode</button>
+      <button class="tab-btn" data-tab="terminal">06 Live Terminal</button>
+    </nav>
+
+    <!-- Main Workspace -->
+    <div class="main-grid">
+      <!-- Left: Active Module -->
+      <main class="panel">
+        <!-- 1. BLE Scanner -->
+        <section id="tab-scanner" class="module-view active">
+          <div class="panel-header">
+            <h2 class="panel-title">01 // BLE Scanner</h2>
+            <span class="panel-sub">Real Web Bluetooth discovery where supported</span>
+          </div>
+
+          <div id="scannerNotice" class="notice"></div>
+
+          <div class="controls-row">
+            <button id="scanDeviceBtn" class="btn" type="button">Scan / Pair Real BLE Device</button>
+            <button id="clearDevicesBtn" class="btn btn-blue" type="button">Clear List</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Identifier</th>
+                  <th>RSSI</th>
+                  <th>Source</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="deviceTableBody">
+                <tr>
+                  <td colspan="5" style="color:var(--muted);">No devices scanned yet. Click "Scan / Pair Real BLE Device" on a supported browser.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 2. BLE Advertisement Lab -->
+        <section id="tab-advertiser" class="module-view">
+          <div class="panel-header">
+            <h2 class="panel-title">02 // BLE Advertisement Lab</h2>
+            <span class="panel-sub">Benign custom test packets for authorized devices</span>
+          </div>
+
+          <div class="notice">
+            Standard web browsers cannot transmit raw custom BLE advertisements directly. Configure a benign test packet below and export it as JSON for the native Android companion (`android-companion/BleLabManager.kt`). Disruptive popup-spoofing or flood payloads are intentionally excluded.
+          </div>
+
+          <div class="form-grid">
+            <label class="field">
+              Test Device Name (max 20 chars)
+              <input type="text" id="advName" maxlength="20" value="THS-TEST-NODE" />
+            </label>
+            <label class="field">
+              Custom Service UUID (16-bit or 128-bit)
+              <input type="text" id="advUuid" value="0xFFF0" />
+            </label>
+            <label class="field">
+              Manufacturer Test ID (hex)
+              <input type="text" id="advMfgId" value="0xFFFF" />
+            </label>
+            <label class="field">
+              Interval Mode (Android supported)
+              <select id="advInterval">
+                <option value="LOW_POWER">Low Power (~1000 ms)</option>
+                <option value="BALANCED" selected>Balanced (~250 ms)</option>
+                <option value="LOW_LATENCY">Low Latency (~100 ms, test only)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="controls-row">
+            <button id="advBuildBtn" class="btn" type="button">Validate &amp; Preview Packet</button>
+            <button id="advExportBtn" class="btn btn-blue" type="button">Export Companion JSON</button>
+            <button id="advStopBtn" class="btn" type="button">Stop Test Config</button>
+          </div>
+
+          <pre id="advPreview" class="code-preview">{ "status": "Ready — click Validate &amp; Preview Packet" }</pre>
+        </section>
+
+        <!-- 3. BLE Device Inspector -->
+        <section id="tab-inspector" class="module-view">
+          <div class="panel-header">
+            <h2 class="panel-title">03 // BLE Device Inspector</h2>
+            <span class="panel-sub" id="gattStatus">Status: Disconnected</span>
+          </div>
+
+          <div class="controls-row">
+            <button id="connectGattBtn" class="btn" type="button">Connect &amp; Inspect GATT</button>
+            <button id="disconnectGattBtn" class="btn btn-blue" type="button" disabled>Disconnect</button>
+          </div>
+
+          <div id="gattResults" class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Service UUID</th>
+                  <th>Characteristic UUID</th>
+                  <th>Properties</th>
+                </tr>
+              </thead>
+              <tbody id="gattTableBody">
+                <tr>
+                  <td colspan="3" style="color:var(--muted);">No active GATT connection. Select an authorized device to inspect its services and characteristics.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. BLE Security Test -->
+        <section id="tab-security" class="module-view">
+          <div class="panel-header">
+            <h2 class="panel-title">04 // BLE Security Test</h2>
+            <span class="panel-sub">Defensive configuration audit &amp; report export</span>
+          </div>
+
+          <div class="notice">
+            Evaluate authorized devices against common BLE hygiene checks and generate a defensive report. Automated findings reflect real inspected GATT characteristics when connected.
+          </div>
+
+          <div class="controls-row">
+            <button id="runAuditBtn" class="btn" type="button">Run Defensive Audit</button>
+            <button id="exportMdBtn" class="btn btn-blue" type="button">Download Report (.md)</button>
+            <button id="exportJsonBtn" class="btn btn-blue" type="button">Download Report (.json)</button>
+          </div>
+
+          <div id="auditChecklist" class="checklist"></div>
+        </section>
+
+        <!-- 5. Simulation Mode -->
+        <section id="tab-simulation" class="module-view">
+          <div class="panel-header">
+            <h2 class="panel-title">05 // Simulation Mode</h2>
+            <span class="panel-sub">Virtual environment only — zero radio output</span>
+          </div>
+
+          <div class="notice sim">
+            SIMULATION MODE — STRICTLY VIRTUAL. NO BLUETOOTH PACKETS ARE TRANSMITTED TO NEARBY DEVICES.
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Simulated Packets</div>
+              <div id="simPacketCount" class="kpi-val red">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Virtual Targets</div>
+              <div id="simTargetCount" class="kpi-val blue">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Rate (pkt/s)</div>
+              <div id="simRateVal" class="kpi-val">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">RF Transmission</div>
+              <div class="kpi-val" style="color:var(--green);">NONE</div>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <label class="field">
+              Scenario Preset
+              <select id="simScenario">
+                <option value="beacon_burst">Virtual Beacon Burst (Educational)</option>
+                <option value="spam_load">Simulated BLE Spam Alert Load</option>
+                <option value="mixed_lab">Mixed Office Device Traffic</option>
+              </select>
+            </label>
+            <label class="field">
+              Virtual Target Count (1–12)
+              <input type="number" id="simTargetsInput" min="1" max="12" value="5" />
+            </label>
+          </div>
+
+          <div class="controls-row">
+            <button id="startSimBtn" class="btn" type="button">Start Virtual Simulation</button>
+            <button id="stopSimBtn" class="btn btn-blue" type="button" disabled>Stop Simulation</button>
+            <button id="resetSimBtn" class="btn" type="button">Reset Counters</button>
+          </div>
+        </section>
+
+        <!-- 6. Live Terminal (Full View) -->
+        <section id="tab-terminal" class="module-view">
+          <div class="panel-header">
+            <h2 class="panel-title">06 // Live Terminal</h2>
+            <span class="panel-sub">Real events, permissions, warnings &amp; simulation logs</span>
+          </div>
+
+          <div class="controls-row">
+            <select id="logFilter">
+              <option value="ALL">Filter: ALL</option>
+              <option value="INFO">INFO</option>
+              <option value="OK">OK</option>
+              <option value="WARN">WARN</option>
+              <option value="ERROR">ERROR</option>
+              <option value="SIM">SIM</option>
+            </select>
+            <button id="clearLogsBtn" class="btn btn-blue" type="button">Clear Logs</button>
+          </div>
+
+          <div id="terminalFull" class="terminal" style="height:400px;"></div>
+        </section>
+      </main>
+
+      <!-- Right: Radar + Mini Live Terminal -->
+      <aside style="display:flex;flex-direction:column;gap:16px;">
+        <section class="panel panel-blue">
+          <div class="panel-header">
+            <h2 class="panel-title">Discovery Radar</h2>
+            <span class="panel-sub" id="radarCountLabel">0 nodes</span>
+          </div>
+          <div class="radar-box">
+            <canvas id="radarCanvas" width="340" height="340"></canvas>
+            <div style="font-size:11px;font-family:var(--mono);color:var(--muted);">
+              <span style="color:var(--blue);">● Real BLE</span> &nbsp;|&nbsp;
+              <span style="color:var(--red);">● Virtual SIM</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Live Activity Log</h2>
+            <span class="panel-sub">real-time feed</span>
+          </div>
+          <div id="terminalSide" class="terminal"></div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer-note">
+      TEO HACKS STUDIOS — BLUETOOTH LE LAB &bull; Authorized testing &amp; educational simulation only &bull; Never pretends simulated traffic is real RF output
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
